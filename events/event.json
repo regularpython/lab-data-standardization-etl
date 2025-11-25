@@ -27,7 +27,7 @@
           "arn": "arn:aws:s3:::batch-sudheer"
         },
         "object": {
-          "key": "healthcare_lab_results_sample.csv",
+          "key": "landing_zone/healthcare_lab_results_sample.csv",
           "size": 767,
           "eTag": "8b4ac20720927900a882b9bf0e809ad4",
           "sequencer": "0069248AED33794293"
