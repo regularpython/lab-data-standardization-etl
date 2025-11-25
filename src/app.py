@@ -1,37 +1,38 @@
 import json
-
+import boto3
 # import requests
-
+import pandas as pd
+import io
 
 def lambda_handler(event, context):
-    """Sample pure Lambda function
+    s3 = event['Records'][0]['s3']
+    bucket_name = s3['bucket']['name']
+    file_name = s3['object']['key']
 
-    Parameters
-    ----------
-    event: dict, required
-        API Gateway Lambda Proxy Input Format
+    s3 = boto3.client("s3")
+    # Read Data
+    response = s3.get_object(Bucket=bucket_name, Key=file_name)
+    file_stream = response["Body"].read()
 
-        Event doc: https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-lambda-proxy-integrations.html#api-gateway-simple-proxy-for-lambda-input-format
+    # 3️⃣ Read CSV using pandas
+    df = pd.read_csv(io.BytesIO(file_stream))
 
-    context: object, required
-        Lambda Context runtime methods and attributes
+    # Transformation
+    df_cleaned = df.dropna()
 
-        Context doc: https://docs.aws.amazon.com/lambda/latest/dg/python-context-object.html
+    # Convert DataFrame back to CSV (in memory)
+    csv_buffer = io.StringIO()
+    df_cleaned.to_csv(csv_buffer, index=False)
 
-    Returns
-    ------
-    API Gateway Lambda Proxy Output Format: dict
+    # Upload the data
+    s3.put_object(
+        Bucket=bucket_name,
+        Key=file_name.replace('.csv', '-cleaned.csv'),
+        Body=csv_buffer.getvalue().encode("utf-8"),
+        ContentType="text/csv"
+    )
 
-        Return doc: https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-lambda-proxy-integrations.html
-    """
-
-    # try:
-    #     ip = requests.get("http://checkip.amazonaws.com/")
-    # except requests.RequestException as e:
-    #     # Send some context about this error to Lambda Logs
-    #     print(e)
-
-    #     raise e
+    print(s3)
 
     return {
         "statusCode": 200,
